@@ -5,6 +5,7 @@
     content="width=device-width,initial-scale=1"
   />
   <title>SPC Simulator</title>
+  <meta name="version" content="1.1.0" />
 <!--
 MIT License
 
@@ -632,7 +633,7 @@ SOFTWARE.
   <div id="tip" hidden></div>
   <dialog aria-labelledby="guideTitle">
     <div class="row">
-      <h2 id="guideTitle">Reading the dashboard</h2>
+      <h2 id="guideTitle">Reading the dashboard</h2><small>v1.1.0</small>
       <button class="push" onclick="this.closest('dialog').close()">
         Close
       </button>
@@ -660,7 +661,7 @@ SOFTWARE.
     <p>
       <b>Shewhart Individual Chart (I chart)</b> plots one measurement per
       sample against the baseline mean and limits at μ ± 3σ. It checks all eight
-      Nelson rules on raw readings. Red points end matching patterns. Hover to
+      Nelson rules on raw readings. Red labels show the rules triggered at each flagged point (for example, R1, R2). On crowded charts, hover to
       see all matches. Dashed guides mark ±1σ and ±2σ. Status counts flagged
       points in the visible window, including repeats. Tests retain history as
       the window moves.
@@ -1188,6 +1189,48 @@ SOFTWARE.
             c.fill();
           });
         });
+
+        // Place the newest Nelson labels first. Keep text inside the plot
+        // and leave the exact matches in the tooltip when space runs out.
+        function drawRuleLabels() {
+          const size = Math.max(9, b * 0.92);
+          const height = size + 4;
+          const boxes = [];
+          const points = view.map((t, i) => ({ x: X(i), y: Y(t.x) }));
+          c.save();
+          c.font = "bold " + size + "px Segoe UI, sans-serif";
+          for (let i = N - 1; i >= 0; i--) {
+            if (!view[i].hits.length) continue;
+            const text = view[i].hits.map((hit) => hit.id).join(", ");
+            const half = c.measureText(text).width / 2 + 4;
+            const point = points[i];
+            const x = Math.max(L + half, Math.min(point.x, R - half));
+            const direction = point.y < Y(mid) ? -1 : 1;
+            for (const lane of [1, -1, 2, -2, 3, -3]) {
+              const y = point.y + direction * lane * (height + 2);
+              if (y < height / 2 || y > B - height / 2) continue;
+              if (boxes.some((box) =>
+                Math.abs(x - box.x) < half + box.half + 2 &&
+                Math.abs(y - box.y) < height + 1
+              )) continue;
+              const crowded = points.some((p) =>
+                Math.abs(x - p.x) < half + 3 &&
+                Math.abs(y - p.y) < height / 2 + 4
+              );
+              if (crowded && i !== N - 1) continue;
+              if (Math.abs(lane) > 1 || Math.abs(point.x - x) > 3) {
+                line(point.x, point.y, x, y, red);
+              }
+              boxes.push({ x, y, half });
+              c.fillStyle = dark ? "#531f30" : "#ffe8eb";
+              c.fillRect(x - half, y - height / 2, half * 2, height);
+              label(text, x, y, dark ? "#ffb3bb" : "#b11632");
+              break;
+            }
+          }
+          c.restore();
+        }
+        if (!mode && flagged.length) drawRuleLabels();
         hover = (x) =>
           view[
             Math.max(

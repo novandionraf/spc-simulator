@@ -1,5 +1,7 @@
 # SPC Simulator
 
+**Version 1.1.0**
+
 Explore statistical process control (SPC) and process capability with simulated measurements. Open [index.html](index.html) in a browser to run it locally. The simulator works offline and needs no installation or build step.
 
 ## Try a one-minute experiment
@@ -17,7 +19,7 @@ Explore statistical process control (SPC) and process capability with simulated 
 | CUSUM | The two lines accumulate evidence of upward and downward shifts. The side that crosses its threshold resets on the next reading. |
 | EWMA | Each reading contributes 20% of the new weighted average. Persistent changes move the line toward a control limit. |
 
-All three charts use the same readings. Pause after injecting a pattern and switch charts to compare responses. Amber bands identify injected readings. Red points mark signals. A baseline sequence can trigger a Nelson rule by chance, even when the simulation settings stay fixed.
+All three charts use the same readings. Pause after injecting a pattern and switch charts to compare responses. Amber bands identify injected readings. Red points mark signals. On the Shewhart chart, small red labels identify each matching Nelson rule. For example, `R1, R2` means the same reading triggered both rules. When labels would overlap, hover over the point to see all matches. A baseline sequence can trigger a Nelson rule by chance, even when the simulation settings stay fixed.
 
 ## Interpret capability
 
