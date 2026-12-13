@@ -1,0 +1,1317 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>SPC Simulator</title>
+<!--
+MIT License
+
+Copyright (c) 2026 SPC Simulator contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+  <meta
+    name="description"
+    content="Learn statistical process control and process capability with live Shewhart, CUSUM and EWMA charts. Try Nelson rules and explore Cp and Cpk."
+  />
+  <meta name="theme-color" content="#10283f" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eef3f7;
+      color: #172f46;
+      font:
+        clamp(11px, min(1vw, 1.76vh), 17px) "Segoe UI",
+        sans-serif;
+      --blue: #1963c5;
+      --green: #00796e;
+      --red: #bd3744;
+      --muted: #567087;
+      --gap: min(1.2vw, 1.8vh);
+    }
+    header,
+    .row,
+    .tabs,
+    .buttons {
+      display: flex;
+      align-items: center;
+      gap: 0.75em;
+    }
+    header {
+      height: 8vh;
+      background: #10283f;
+      color: white;
+      padding: 0 1.7vw;
+    }
+    header svg {
+      width: 2.2em;
+    }
+    strong {
+      font-size: 1.48em;
+      letter-spacing: -0.04em;
+    }
+    header span {
+      color: #bed0de;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: 1px solid #cfdae4;
+      border-radius: 0.48em;
+      padding: 0.54em 0.66em;
+      color: inherit;
+      background: white;
+      min-width: 0;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      font-weight: 600;
+    }
+    button:hover {
+      filter: brightness(0.93);
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    header button {
+      background: #203e59;
+      border-color: #456078;
+    }
+    .push {
+      margin-left: auto;
+    }
+    #live {
+      color: #62e7c5;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    main {
+      height: 92vh;
+      padding: var(--gap);
+      display: grid;
+      grid-template-columns: 21% 1fr;
+      grid-template-rows: 15% 46% 1fr;
+      gap: var(--gap);
+    }
+    section,
+    article {
+      background: white;
+      border: 1px solid #dae4ed;
+      border-radius: 1em;
+      padding: 1.1em;
+      min-height: 0;
+      min-width: 0;
+      box-shadow: 0 2px 3px #10283f05;
+      display: flex;
+      flex-direction: column;
+    }
+    aside,
+    .metrics,
+    .lower,
+    .pair {
+      display: grid;
+      gap: var(--gap);
+      min-height: 0;
+      min-width: 0;
+    }
+    aside {
+      grid-row: 1/4;
+      grid-template-rows: 1.15fr 1fr;
+    }
+    .metrics {
+      grid-template-columns: 1.25fr 1fr 1fr 1.25fr;
+    }
+    .lower {
+      grid-template-columns: 1.45fr 1fr;
+    }
+    .pair {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65em;
+    }
+    article,
+    aside section,
+    #fault {
+      justify-content: space-between;
+    }
+    h2,
+    p {
+      margin: 0;
+    }
+    h2 {
+      font-size: 1.15em;
+      letter-spacing: -0.02em;
+    }
+    small,
+    label,
+    p {
+      font-size: 0.92em;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    label {
+      display: block;
+      min-width: 0;
+    }
+    input,
+    select {
+      display: block;
+      width: 100%;
+      margin-top: 0.32em;
+      font-size: 1.08em;
+      color: #18364f;
+      font-weight: 500;
+    }
+    b,
+    input,
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    article b {
+      font-size: 1.77em;
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+    }
+    article small:first-child,
+    .tag {
+      font-size: 0.8em;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .good {
+      color: var(--green);
+    }
+    .bad {
+      color: var(--red);
+    }
+    .warn {
+      color: #a25a00;
+    }
+    .primary {
+      background: var(--green);
+      border-color: transparent;
+      color: white;
+    }
+    .tabs {
+      gap: 0;
+      background: #edf2f7;
+      padding: 0.24em;
+      border-radius: 0.62em;
+    }
+    .tabs button {
+      padding: 0.46em 0.95em;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+    }
+    .tabs .on {
+      background: white;
+      box-shadow: 0 1px 4px #1a405c25;
+      color: var(--blue);
+    }
+    .plot {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      margin: 0.55em 0;
+    }
+    canvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+    .note {
+      background: #eff6ff;
+      color: #305781;
+      border-radius: 0.5em;
+      padding: 0.65em 0.8em;
+    }
+    .tag {
+      background: #e5f6f2;
+      color: var(--green);
+      padding: 0.45em 0.7em;
+      border-radius: 2em;
+    }
+    #inject {
+      background: #fff2dd;
+      color: #924e00;
+      border-color: #f2ce96;
+      flex: 1;
+    }
+    #fault .pair {
+      grid-template-columns: 1.5fr 1fr;
+    }
+    .buttons button {
+      flex: auto;
+    }
+    #tip {
+      position: fixed;
+      background: #10283f;
+      color: white;
+      padding: 0.7em;
+      border-radius: 0.5em;
+      pointer-events: none;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+    dialog {
+      max-width: 38em;
+      color: inherit;
+      border: 0;
+      border-radius: 1em;
+      padding: 2em;
+    }
+    dialog::backdrop {
+      background: #0b223a88;
+    }
+    dialog p {
+      margin: 1em 0;
+      font-size: 1em;
+    }
+    #error.alert {
+      color: var(--red);
+    }
+    @media (max-height: 650px), (max-width: 980px) {
+      body {
+        font-size: min(1.31vw, 1.86vh);
+        --gap: 1vh;
+      }
+      section,
+      article {
+        padding: 0.8em;
+      }
+      button,
+      select,
+      input {
+        padding: 0.4em;
+      }
+      header {
+        height: 7vh;
+      }
+      main {
+        height: 93vh;
+      }
+    }
+    @media (max-aspect-ratio: 1/1) {
+      body {
+        font-size: min(2.1vw, 1.26vh);
+      }
+      header {
+        height: 6vh;
+      }
+      header span {
+        display: none;
+      }
+      main {
+        height: 94vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: 12% 28% 26% 1fr;
+      }
+      aside {
+        grid-row: 4;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr;
+      }
+      .lower {
+        grid-template-columns: 1.25fr 1fr;
+      }
+      article b {
+        font-size: 1.38em;
+      }
+      .tabs button {
+        padding: 0.4em;
+      }
+      .row {
+        gap: 0.4em;
+      }
+    }
+    dialog {
+      max-height: 90vh;
+    }
+    #catalog {
+      font-size: 0.93em;
+      line-height: 1.55;
+    }
+    #fault button {
+      white-space: nowrap;
+      padding-inline: 0.45em;
+    }
+    #fault .row {
+      gap: 0.4em;
+    }
+    #fault select {
+      margin: 0;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    #theme {
+      display: flex;
+      align-items: center;
+      gap: 0.45em;
+    }
+    #theme::before {
+      content: "";
+      width: 2em;
+      height: 1.1em;
+      border-radius: 1em;
+      background:
+        radial-gradient(circle at 0.55em, white 0.36em, transparent 0.4em),
+        #658096;
+    }
+    #theme[aria-checked="true"]::before {
+      background:
+        radial-gradient(circle at 1.45em, white 0.36em, transparent 0.4em),
+        #008e80;
+    }
+    body.dark {
+      color-scheme: dark;
+      background: #0a1622;
+      color: #e6eff8;
+      --muted: #b3c7d9;
+      --blue: #8ac1ff;
+      --green: #59ddc5;
+      --red: #ff8994;
+    }
+    .dark :is(section, article, dialog) {
+      background: #142638;
+      border-color: #30475d;
+    }
+    .dark :is(button, input, select),
+    .dark .tabs .on {
+      background: #233e56;
+      color: #eef6ff;
+      border-color: #415e77;
+    }
+    .dark .tabs {
+      background: #0c1a28;
+    }
+    .dark .tabs .on,
+    .dark .note {
+      background: #22405d;
+      color: #a9d4ff;
+    }
+    .dark .tag,
+    .dark .primary {
+      background: #11544e;
+      color: #9df8e1;
+    }
+    .dark #inject {
+      background: #523815;
+      color: #ffda97;
+      border-color: #896330;
+    }
+    .dark .warn {
+      color: #ffc174;
+    }
+    #fault {
+      min-width: 0;
+    }
+    #kind {
+      width: 100%;
+      text-overflow: ellipsis;
+    }
+    #hint {
+      line-height: 1.22;
+    }
+    #catalog div {
+      margin: 0.35em 0;
+    }
+    @media (max-width: 800px) {
+      header {
+        gap: 0.4em;
+      }
+      header button {
+        padding: 0.38em;
+      }
+      #limits {
+        display: none;
+      }
+    }
+    @media (max-aspect-ratio: 1/1) {
+      header svg {
+        display: none;
+      }
+      .lower {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+  <header>
+    <svg aria-hidden="true" viewBox="0 0 40 40">
+      <rect width="40" height="40" rx="11" fill="#16bcaa" />
+      <path
+        d="M4 21H12L17 9 23 31 28 18H36"
+        fill="none"
+        stroke="white"
+        stroke-width="3"
+      />
+    </svg>
+    <h1 style="font-size: 1.4em; letter-spacing: -0.04em; white-space: nowrap">
+      SPC Simulator
+    </h1>
+    <div class="push" id="live"></div>
+    <button
+      id="theme"
+      role="switch"
+      aria-checked="false"
+      aria-label="Dark mode"
+    >
+      Dark</button
+    ><button id="pause"></button><button id="reset">↻ Reset</button
+    ><button onclick="document.querySelector('dialog').showModal()">
+      ? Guide
+    </button>
+  </header>
+  <main>
+    <aside>
+      <section>
+        <h2>Process setup</h2>
+        <form id="setup" style="display: contents">
+          <div class="pair">
+            <label
+              >Mean μ<input
+                id="mu"
+                type="number"
+                step="any"
+                value="50"
+                required /></label
+            ><label
+              >Sigma σ<input
+                id="sd"
+                type="number"
+                min=".000001"
+                step="any"
+                value="1"
+                required
+            /></label>
+          </div>
+          <div class="pair">
+            <label
+              >Lower spec<input
+                id="lo"
+                type="number"
+                step="any"
+                value="45"
+                required /></label
+            ><label
+              >Upper spec<input
+                id="hi"
+                type="number"
+                step="any"
+                value="55"
+                required
+            /></label>
+          </div>
+          <label
+            >Cpk goal<input
+              id="goal"
+              type="number"
+              step="any"
+              min=".01"
+              value="1.33"
+              required
+          /></label>
+          <small id="error">Applying starts a fresh run.</small
+          ><button class="primary">Apply &amp; restart</button>
+        </form>
+      </section>
+      <section>
+        <h2>Monitoring</h2>
+        <label
+          >Rolling window<select id="win">
+            <option>30</option>
+            <option selected>60</option>
+            <option>120</option>
+            <option>240</option>
+          </select></label
+        >
+        <label
+          >Seconds per reading<select id="speed">
+            <option>0.25</option>
+            <option>0.5</option>
+            <option selected>1</option>
+            <option>2</option>
+            <option>5</option>
+          </select></label
+        >
+        <small id="duration"></small>
+        <div class="buttons">
+          <button id="step">+1 sample</button
+          ><button id="csv" title="Export every reading since the last restart">
+            ↓ CSV all
+          </button>
+        </div>
+      </section>
+    </aside>
+    <div class="metrics">
+      <article>
+        <small>SPC status</small><b id="status"></b><small id="alarms"></small>
+      </article>
+      <article>
+        <small>Last reading</small><b id="last"></b><small id="sample"></small>
+      </article>
+      <article>
+        <small>Potential · Cp</small><b id="cp"></b><small id="spread"></small>
+      </article>
+      <article>
+        <small>Actual · Cpk</small><b id="cpk"></b><small id="verdict"></small>
+      </article>
+    </div>
+    <section>
+      <div class="row">
+        <h2 id="chartTitle">Individual Chart</h2>
+        <small id="limits"></small>
+        <div class="tabs push">
+          <button class="on">Shewhart</button><button>CUSUM</button
+          ><button>EWMA</button>
+        </div>
+      </div>
+      <div class="plot">
+        <canvas
+          id="chart"
+          aria-label="Control statistic by sample number"
+        ></canvas>
+      </div>
+      <p class="note" id="explain"></p>
+    </section>
+    <div class="lower">
+      <section>
+        <div class="row">
+          <h2>Process distribution</h2>
+          <small class="push" id="reject"></small>
+        </div>
+        <div class="plot">
+          <canvas
+            id="hist"
+            aria-label="Observed measurements and specification limits"
+          ></canvas>
+        </div>
+        <small id="summary"></small>
+      </section>
+      <section id="fault">
+        <div class="row">
+          <h2 id="faultTitle">Nelson rules</h2>
+          <span class="tag push" id="state"></span>
+        </div>
+        <select id="kind" aria-label="Nelson rule to violate"></select>
+        <small id="hint"></small>
+        <div class="row">
+          <button id="inject">⚡ Inject now</button
+          ><button id="play">Play pattern</button>
+        </div>
+        <small id="result" aria-live="polite"></small>
+      </section>
+    </div>
+  </main>
+  <div id="tip" hidden></div>
+  <dialog aria-labelledby="guideTitle">
+    <div class="row">
+      <h2 id="guideTitle">Reading the dashboard</h2>
+      <button class="push" onclick="this.closest('dialog').close()">
+        Close
+      </button>
+    </div>
+    <p>
+      <b>Statistical process control (SPC)</b> asks whether a process has
+      changed. Control limits describe expected variation.
+      <b>Capability</b> compares that variation with the lower and upper
+      specification limits (LSL and USL) set for the product.
+    </p>
+    <p>
+      <b>First experiment</b> — Pause on Shewhart, choose R1 and click Inject
+      now. With the default settings, the new reading crosses a control limit
+      but still meets the product specifications. Compare SPC status with Last
+      reading.
+    </p>
+    <p>
+      Baseline readings are independent normal draws. CSV all exports every
+      reading in this run. Spec results compare readings with the inclusive
+      specification limits. SPC results check each chart separately. Reset and
+      Apply clear the run. Reset seeds 60 baseline readings with the applied
+      settings. The chart shows sample numbers. Speed controls playback. Step
+      pauses and takes one reading.
+    </p>
+    <p>
+      <b>Shewhart Individual Chart (I chart)</b> plots one measurement per
+      sample against the baseline mean and limits at μ ± 3σ. It checks all eight
+      Nelson rules on raw readings. Red points end matching patterns. Hover to
+      see all matches. Dashed guides mark ±1σ and ±2σ. Status counts flagged
+      points in the visible window, including repeats. Tests retain history as
+      the window moves.
+    </p>
+    <p>
+      <b>Inject now</b> adds a complete example. <b>Play pattern</b> streams it
+      at the selected speed. Amber bands show injected readings. Switching
+      charts stops any unfinished pattern. Only the Individual Chart uses Nelson
+      rules. Multiple rules may trigger together. A false alarm means the entire
+      matching window contains only baseline readings. The false count includes
+      each such point once.
+    </p>
+    <div id="catalog"></div>
+    <p>
+      <b>CUSUM</b> accumulates standardized deviations in each direction with
+      allowance 0.5 and threshold 5, resetting the signaling side after an
+      alarm. <b>EWMA</b> weights the latest value 20% and uses steady-state
+      limits μ ± 3σ√(0.2/1.8). Both charts offer two injections. Repeated high
+      or low readings drive the selected statistic past its upper or lower
+      limit. All charts track the same measurements.
+    </p>
+    <p>
+      <b>Capability</b> asks whether output fits the specs. Within σ is the mean
+      absolute difference between successive readings divided by 1.128. Cp =
+      (USL − LSL)/(6 × within σ). Cpk = min(USL − sample mean, sample mean −
+      LSL)/(3 × within σ). Off-center output reduces Cpk. Interpret only with a
+      stable, approximately normal process and enough data.
+    </p>
+    <p>
+      Try Rule 2. Compare the ninth reading with the CUSUM and EWMA results.
+      Nelson checks always use the original measurements.
+    </p>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      put = (id, v) => ($(id).textContent = v),
+      num = (id) => +$(id).value,
+      fmt = (x) =>
+        Number.isFinite(x)
+          ? Math.abs(x) >= 1e6 || (Math.abs(x) > 0 && Math.abs(x) < 0.01)
+            ? x.toExponential(2)
+            : x.toFixed(2)
+          : "—";
+    let m = 50,
+      s = 1,
+      l = 45,
+      u = 55,
+      g = 1.33,
+      n = 0,
+      data = [],
+      fault = null,
+      mode = 0,
+      run = true,
+      timer,
+      view = [],
+      hover;
+    // Examples in baseline sigma units. Each test uses the trailing window of the indicated size.
+    const rules = [
+      [
+        "Extreme point",
+        "One reading lies more than 3σ above or below the center line.",
+        [3.8],
+        (z) => Math.abs(z[0]) > 3,
+      ],
+      [
+        "Run",
+        "Nine readings in a row are all above or all below the center line.",
+        [0.43, 1.21, 0.63, 0.31, 0.89, 0.56, 1.3, 0.77, 0.52],
+        (z) => same(z, 0, 9),
+      ],
+      [
+        "Trend",
+        "Six consecutive readings strictly increase or strictly decrease, with no ties.",
+        [-1.7, -1.1, -0.4, 0.25, 0.81, 1.52],
+        (z) =>
+          [1, -1].some((d) => z.every((v, i) => !i || (v - z[i - 1]) * d > 0)),
+      ],
+      [
+        "Alternation",
+        "Fourteen consecutive readings alternate up and down, with no ties.",
+        [
+          -0.5, 1.4, 0.2, 0.8, -1.2, 0.3, -0.6, 1.5, -0.2, 0.4, -1.3, 0.7, -0.8,
+          1.2,
+        ],
+        (z) =>
+          z.every(
+            (v, i) => i < 2 || (v - z[i - 1]) * (z[i - 1] - z[i - 2]) < 0,
+          ),
+      ],
+      [
+        "Beyond 2σ",
+        "At least 2 of 3 consecutive readings are beyond 2σ on the same side of the center line.",
+        [2.35, -0.42, 2.6],
+        (z) => same(z, 2, 2),
+      ],
+      [
+        "Beyond 1σ",
+        "At least 4 of 5 consecutive readings are beyond 1σ on the same side of the center line.",
+        [1.32, 1.75, -0.21, 1.14, 1.68],
+        (z) => same(z, 1, 4),
+      ],
+      [
+        "Stratification",
+        "All 15 consecutive readings are within 1σ of the center line, including the boundaries.",
+        [
+          0.4, -0.6, -0.2, 0.7, 0.45, -0.3, -0.7, 0.2, -0.1, 0.5, 0.8, -0.4,
+          0.3, 0.1, -0.55,
+        ],
+        (z) => z.every((v) => Math.abs(v) <= 1),
+      ],
+      [
+        "Mixture",
+        "Eight consecutive readings are all more than 1σ from the center line, with readings on both sides.",
+        [1.5, -1.3, -1.6, 1.7, 1.2, -1.4, 1.8, -1.2],
+        (z) => z.every((v) => Math.abs(v) > 1) && !same(z, 0, 8),
+      ],
+    ];
+    function same(z, limit, k) {
+      return [1, -1].some(
+        (sign) => z.filter((v) => v * sign > limit).length >= k,
+      );
+    }
+    const charts = ["Shewhart", "CUSUM", "EWMA"],
+      choices = [0, 0, 0];
+    rules.forEach(([name, desc], i) => {
+      $("catalog").insertAdjacentHTML(
+        "beforeend",
+        "<div><b>R" + (i + 1) + " · " + name + "</b> — " + desc + "</div>",
+      );
+    });
+    function configure() {
+      put("chartTitle", mode ? charts[mode] + " chart" : "Individual Chart");
+      put("faultTitle", mode ? "Limit violation" : "Nelson rules");
+      const menu = $("kind");
+      menu.replaceChildren();
+      menu.setAttribute(
+        "aria-label",
+        mode ? "Limit to cross" : "Nelson rule to violate",
+      );
+      const items = mode
+        ? ["Below lower control limit (LCL)", "Above upper control limit (UCL)"]
+        : rules.map(
+            ([name, desc], i) => "R" + (i + 1) + " · " + name + " — " + desc,
+          );
+      items.forEach((item, i) => menu.add(new Option(item, i)));
+      menu.value = choices[mode];
+      menu.onchange();
+    }
+    $("kind").onchange = () => {
+      const k = (choices[mode] = num("kind"));
+      const limit = mode === 1 ? (k ? 5 : -5) : m + (k ? s : -s);
+      const desc = mode
+        ? "Add " +
+          (k ? "high" : "low") +
+          " readings until " +
+          charts[mode] +
+          " crosses " +
+          (k ? "above the UCL" : "below the LCL") +
+          " (" +
+          fmt(limit) +
+          ")."
+        : rules[k][1];
+      put("hint", desc);
+      $("kind").title = desc;
+    };
+    function nelson(history) {
+      const hits = [];
+      rules.forEach(([, , seq, test], i) => {
+        if (history.length < seq.length) return;
+        const readings = history.slice(-seq.length);
+        if (test(readings.map((t) => t.z)))
+          hits.push({
+            id: "R" + (i + 1),
+            falseAlarm: readings.every((t) => !t.cause),
+          });
+      });
+      return hits;
+    }
+    let report = "";
+    function take() {
+      const f = fault,
+        noise = f
+          ? f.seq
+            ? f.seq[f.i++]
+            : f.sign * (2.2 + 0.5 * Math.random())
+          : Math.sqrt(-2 * Math.log(1 - Math.random())) *
+            Math.cos(2 * Math.PI * Math.random());
+      let x = m + s * noise,
+        z = (x - m) / s,
+        t = data.at(-1),
+        plus = Math.max(0, (t && t.plus <= 5 ? t.plus : 0) + z - 0.5),
+        minus = Math.min(0, (t && t.minus >= -5 ? t.minus : 0) + z + 0.5),
+        ew = 0.2 * x + 0.8 * (t?.ew ?? m);
+      const reading = {
+        id: ++n,
+        x,
+        z,
+        plus,
+        minus,
+        ew,
+        chart: charts[mode],
+        cause: f?.name || "",
+      };
+      data.push(reading);
+      reading.hits = nelson(data);
+      reading.alarm = [
+        reading.hits.length > 0,
+        plus > 5 || minus < -5,
+        Math.abs(ew - m) > s,
+      ];
+      if (f) {
+        if (!f.seq) f.i++;
+        const statistic =
+          mode === 1 ? (f.sign > 0 ? plus : minus) : (ew - m) / s;
+        const detected = f.seq
+          ? reading.hits.some((h) => h.id === f.name)
+          : f.sign * statistic > (mode === 1 ? 5 : 1);
+        if (f.seq ? f.i === f.seq.length : detected || f.i >= 50) {
+          report = f.name + (detected ? " detected" : " missed") + " at #" + n;
+          fault = null;
+        }
+      }
+    }
+    function reset() {
+      report = "";
+      fault = null;
+      configure();
+      data = [];
+      n = 0;
+      for (let i = 0; i < 60; i++) take();
+      draw();
+    }
+    function playback() {
+      clearInterval(timer);
+      put("live", run ? "● LIVE" : "Ⅱ PAUSED");
+      put("pause", run ? "Ⅱ Pause" : "▶ Resume");
+      if (run)
+        timer = setInterval(
+          () => {
+            take();
+            draw();
+          },
+          1000 * num("speed"),
+        );
+    }
+    $("pause").onclick = () => {
+      run = !run;
+      playback();
+    };
+    $("step").onclick = () => {
+      run = false;
+      playback();
+      take();
+      draw();
+    };
+    $("reset").onclick = reset;
+    $("setup").onsubmit = (e) => {
+      e.preventDefault();
+      let vals = ["mu", "sd", "lo", "hi", "goal"].map(num);
+      $("error").className = "alert";
+      if (vals[2] >= vals[3] || vals.some((x) => Math.abs(x) > 1e9))
+        return put("error", "Lower < upper. Max magnitude 1 billion.");
+      [m, s, l, u, g] = vals;
+      $("error").className = "";
+      put("error", "Applying starts a fresh run.");
+      reset();
+    };
+    $("win").onchange = draw;
+    $("speed").onchange = () => {
+      playback();
+      draw();
+    };
+    document.querySelectorAll(".tabs button").forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          if (i === mode) return;
+          fault = null;
+          report = "";
+          $("tip").hidden = true;
+          document.querySelector(".on").classList.remove("on");
+          b.className = "on";
+          mode = i;
+          configure();
+          draw();
+        }),
+    );
+    function inject(stream) {
+      const k = num("kind"),
+        sign = Math.random() < 0.5 ? -1 : 1;
+      fault = mode
+        ? { name: charts[mode] + (k ? " UCL" : " LCL"), sign: k ? 1 : -1, i: 0 }
+        : { name: "R" + (k + 1), seq: rules[k][2].map((z) => sign * z), i: 0 };
+      take();
+      if (stream) {
+        run = true;
+        playback();
+      } else while (fault) take();
+      draw();
+    }
+    $("inject").onclick = () => inject(false);
+    $("play").onclick = () => {
+      if (fault) {
+        fault = null;
+        report = "Pattern stopped";
+        draw();
+      } else inject(true);
+    };
+    let dark = false;
+    try {
+      dark = localStorage.getItem("spc-simulator-dark") === "true";
+    } catch {}
+    function applyTheme() {
+      document.body.classList.toggle("dark", dark);
+      $("theme").setAttribute("aria-checked", String(dark));
+    }
+    $("theme").onclick = () => {
+      dark = !dark;
+      try {
+        localStorage.setItem("spc-simulator-dark", String(dark));
+      } catch {}
+      applyTheme();
+      draw();
+    };
+    applyTheme();
+    function surface(id) {
+      const grey = dark ? "#b3c7d9" : "#526d84";
+      let el = $(id),
+        w = el.clientWidth,
+        h = el.clientHeight,
+        r = devicePixelRatio,
+        c = el.getContext("2d"),
+        b = parseFloat(getComputedStyle(document.body).fontSize) * 0.87;
+      el.width = w * r;
+      el.height = h * r;
+      c.scale(r, r);
+      c.font = b + "px Segoe UI, sans-serif";
+      c.textBaseline = "middle";
+      function line(x, y, X, Y, color, dash = [], width = 1) {
+        c.beginPath();
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.setLineDash(dash);
+        c.moveTo(x, y);
+        c.lineTo(X, Y);
+        c.stroke();
+      }
+      function label(str, x, y, color = grey, align = "center") {
+        c.fillStyle = color;
+        c.textAlign = align;
+        c.fillText(str, x, y);
+      }
+      return { w, h, c, b, line, label };
+    }
+    function draw() {
+      const [blue, green, red, grey] = dark
+        ? ["#82bcff", "#53dcc3", "#ff8994", "#b3c7d9"]
+        : ["#2166c7", "#008777", "#ce394b", "#526d84"];
+      $("csv").title = "Download all " + n + " readings in this run";
+      view = data.slice(-num("win"));
+      let N = view.length,
+        arr = view.map((t) => t.x),
+        avg = arr.reduce((v, x) => v + x, 0) / N,
+        sd =
+          arr.slice(1).reduce((v, x, i) => v + Math.abs(x - arr[i]), 0) /
+          (N - 1) /
+          1.128,
+        cp = (u - l) / (6 * sd),
+        pk = Math.min(u - avg, avg - l) / (3 * sd),
+        count = view.filter((t) => t.alarm[mode]).length,
+        out = arr.filter((x) => x < l || x > u).length;
+      put("status", count ? "Signal" : "No signal");
+      $("status").className = count ? "bad" : "good";
+      put("alarms", count + " alarms in " + N + " samples");
+      put("last", fmt(arr.at(-1)));
+      put(
+        "sample",
+        "#" +
+          n +
+          " · " +
+          (arr.at(-1) < l || arr.at(-1) > u ? "Outside spec" : "Within spec"),
+      );
+      put("cp", fmt(cp));
+      put("spread", "6σ = " + fmt(sd * 6));
+      put("cpk", fmt(pk));
+      $("cpk").className = count ? "warn" : pk >= g ? "good" : "bad";
+      put(
+        "verdict",
+        (count ? "Check stability" : pk >= g ? "Meets goal" : "Below goal") +
+          " · " +
+          fmt(g),
+      );
+      put(
+        "duration",
+        N + " readings · " + N * num("speed") + " s at this speed",
+      );
+      const flagged = mode ? [] : view.filter((t) => t.hits.length),
+        lastHit = flagged.at(-1),
+        falseCount = flagged.filter((t) =>
+          t.hits.some((h) => h.falseAlarm),
+        ).length;
+      put(
+        "state",
+        fault
+          ? mode
+            ? "Point " + fault.i
+            : fault.name + " · " + fault.i + "/" + fault.seq.length
+          : mode
+            ? "2 limits"
+            : "All 8 active",
+      );
+      $("inject").disabled = $("kind").disabled = !!fault;
+      put("play", fault ? "Stop pattern" : "Play pattern");
+      put(
+        "result",
+        mode
+          ? fault
+            ? "Streaming " + fault.name
+            : report || "Select a limit to cross."
+          : (fault ? "Streaming " + fault.name : report || "Nelson monitor") +
+              " · " +
+              falseCount +
+              " false in " +
+              N,
+      );
+      if (!mode)
+        put("alarms", flagged.length + " flagged · " + falseCount + " false");
+      put("limits", ["μ ± 3σ", "k = 0.5 · h = 5", "λ = 0.2"][mode]);
+      put(
+        "explain",
+        [
+          lastHit
+            ? "#" +
+              lastHit.id +
+              " · " +
+              lastHit.hits
+                .map((h) => h.id + (h.falseAlarm ? " (false)" : ""))
+                .join(", ") +
+              " · " +
+              rules[+lastHit.hits[0].id.slice(1) - 1][1]
+            : "All 8 Nelson tests clear. Dashed guides show ±1σ and ±2σ.",
+          "CUSUM adds persistent deviations. Blue tracks increases, teal tracks decreases. A crossing resets that side.",
+          "EWMA smooths noise to reveal small shifts. Each new reading gets 20% weight.",
+        ][mode],
+      );
+      put(
+        "reject",
+        out + " outside specs · " + ((100 * out) / N).toFixed(1) + "%",
+      );
+      $("reject").className = "push " + (out ? "bad" : "");
+      put(
+        "summary",
+        "Mean " +
+          fmt(avg) +
+          "   ·   Within σ " +
+          fmt(sd) +
+          "   ·   Specs " +
+          fmt(l) +
+          " – " +
+          fmt(u),
+      );
+      {
+        let { w, h, c, b, line, label } = surface("chart"),
+          L = b * 5,
+          R = w - b * 4,
+          T = b,
+          B = h - 2 * b,
+          mid = mode === 1 ? 0 : m,
+          lim = [3 * s, 5, s][mode],
+          keys = [["x"], ["plus", "minus"], ["ew"]][mode],
+          ext =
+            Math.max(
+              lim * 1.1,
+              ...view.flatMap((t) => keys.map((k) => Math.abs(t[k] - mid))),
+            ) * 1.07,
+          X = (i) => L + ((R - L) * i) / (N - 1),
+          Y = (v) => (T + B) / 2 - (((v - mid) / ext) * (B - T)) / 2;
+        view.forEach((t, i) => {
+          if (t.cause) {
+            c.fillStyle = dark ? "#503c22" : "#fff1d8";
+            c.fillRect(X(i - 0.5), T, (R - L) / (N - 1) + 0.4, B - T);
+          }
+        });
+        for (let i = 0; i <= 6; i++) {
+          let j = Math.round((i * (N - 1)) / 6);
+          line(X(j), T, X(j), B, dark ? "#344c64" : "#dae5ef");
+          label(view[j].id, X(j), B + b * 1.35);
+        }
+        if (!mode)
+          for (const i of [-2, -1, 1, 2]) {
+            let y = Y(m + i * s);
+            line(L, y, R, y, dark ? "#58718b" : "#a3b5c9", [3, 4]);
+            if (((B - T) * s) / ext > 2.3 * b)
+              label((i > 0 ? "+" : "") + i + "σ", R + b * 0.5, y, grey, "left");
+          }
+        for (let i of [-1, 0, 1]) {
+          let v = mid + i * lim,
+            y = Y(v),
+            color = i ? red : green;
+          line(L, y, R, y, color, i ? [5, 4] : [4, 3]);
+          label(fmt(v), L - b * 0.5, y, color, "right");
+          label(
+            i ? (i > 0 ? "UCL" : "LCL") : "CL",
+            R + b * 0.5,
+            y,
+            color,
+            "left",
+          );
+        }
+        keys.forEach((k, j) => {
+          let color = j ? green : blue;
+          view.forEach((t, i) => {
+            let y = Y(t[k]),
+              x = X(i),
+              bad = mode ? Math.abs(t[k] - mid) > lim : t.hits.length > 0;
+            if (i) line(X(i - 1), Y(view[i - 1][k]), x, y, color, [], 1.7);
+            c.beginPath();
+            c.arc(
+              x,
+              y,
+              b * (bad || i === N - 1 ? 0.37 : N > 120 ? 0.1 : 0.21),
+              0,
+              7,
+            );
+            c.fillStyle = bad ? red : color;
+            c.fill();
+          });
+        });
+        hover = (x) =>
+          view[
+            Math.max(
+              0,
+              Math.min(N - 1, Math.round(((x - L) / (R - L)) * (N - 1))),
+            )
+          ];
+      }
+      {
+        let { w, h, c, b, line, label } = surface("hist"),
+          min = Math.min(l, ...arr),
+          max = Math.max(u, ...arr),
+          X = (v) => b * 2 + ((w - 4 * b) * (v - min)) / (max - min),
+          bins = Array(24).fill(0),
+          B = h - 1.8 * b;
+        arr.forEach(
+          (x) =>
+            bins[Math.min(23, Math.floor((24 * (x - min)) / (max - min)))]++,
+        );
+        bins.forEach((v, i) => {
+          let height = ((B - 2 * b) * v) / Math.max(...bins);
+          c.fillStyle = "#60bdb3";
+          c.fillRect(
+            2 * b + (i * (w - 4 * b)) / 24,
+            B - height,
+            (w - 4 * b) / 24 - 1,
+            height,
+          );
+        });
+        line(b, B, w - b, B, "#bfd1df");
+        for (let [v, name, col] of [
+          [l, "LSL", red],
+          [u, "USL", red],
+          [avg, "Mean", blue],
+        ]) {
+          line(X(v), 1.6 * b, X(v), B, col, [4, 2], 1.5);
+          if (
+            v !== avg ||
+            Math.min(Math.abs(X(v) - X(l)), Math.abs(X(v) - X(u))) > 3 * b
+          )
+            label(name, X(v), b * 0.8, col);
+        }
+        for (let i = 0; i <= 4; i++) {
+          let v = min + ((max - min) * i) / 4;
+          label(fmt(v), X(v), B + b);
+        }
+      }
+    }
+    $("chart").onpointermove = (e) => {
+      let t = hover(e.offsetX),
+        el = $("tip");
+      el.hidden = false;
+      put(
+        "tip",
+        "#" +
+          t.id +
+          "   " +
+          (t.cause ? "Injected " + t.cause : "Baseline") +
+          "\n" +
+          (mode
+            ? t.alarm[mode]
+              ? "Limit crossed"
+              : "Within limits"
+            : t.hits
+                .map((h) => h.id + (h.falseAlarm ? " false alarm" : ""))
+                .join(", ") || "Nelson clear") +
+          "\nReading " +
+          fmt(t.x) +
+          "\nCUSUM " +
+          fmt(t.plus) +
+          " / " +
+          fmt(t.minus) +
+          "\nEWMA " +
+          fmt(t.ew),
+      );
+      el.style.left =
+        Math.min(innerWidth - el.offsetWidth - 5, e.clientX + 12) + "px";
+      el.style.top = e.clientY + "px";
+    };
+    $("chart").onpointerleave = () => ($("tip").hidden = true);
+    function csvText() {
+      const rows = [
+        "sample,value,LSL,USL,spec_result,active_chart,active_SPC_result,Shewhart_result,CUSUM_result,EWMA_result,Cplus,Cminus,EWMA,Shewhart_signal,CUSUM_signal,EWMA_signal,Nelson_rules,false_rules,cause,baseline,sigma",
+      ];
+      for (const t of data) {
+        const results = t.alarm.map((v) => (v ? "FAIL" : "PASS"));
+        rows.push(
+          [
+            t.id,
+            t.x,
+            l,
+            u,
+            t.x < l || t.x > u ? "FAIL" : "PASS",
+            t.chart,
+            results[charts.indexOf(t.chart)],
+            ...results,
+            t.plus,
+            t.minus,
+            t.ew,
+            ...t.alarm,
+            t.hits.map((h) => h.id).join("|"),
+            t.hits
+              .filter((h) => h.falseAlarm)
+              .map((h) => h.id)
+              .join("|"),
+            t.cause,
+            m,
+            s,
+          ].join(","),
+        );
+      }
+      return rows.join("\r\n");
+    }
+    $("csv").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([csvText()], { type: "text/csv;charset=utf-8" }),
+      );
+      a.download = "SPC Simulator.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    window.onresize = draw;
+    reset();
+    playback();
+  </script>
+</html>
